@@ -97,7 +97,7 @@ export default function OutputIndexSection() {
   return (
     <section id="outputs" className="index-section wrap" aria-label="Structured output formats">
       <div className="index-grid">
-        <div className="index-list" role="tablist" aria-label="Output examples">
+        <div className="index-list" role="tablist" aria-label="Output examples" data-animate="">
           {SHEETS.map((sheet) => (
             <button
               key={sheet.id}
@@ -113,7 +113,7 @@ export default function OutputIndexSection() {
           ))}
         </div>
 
-        <div className="index-stage">
+        <div className="index-stage" data-animate="" data-delay="1">
           <div className="live-sheet" data-ui="true" data-narrow={Boolean(current.narrow)}>
             <div
               style={{

@@ -27,7 +27,7 @@ export default function TileFooter() {
   return (
     <footer className="tile-footer" aria-label="Site footer">
       <div className="footer-row-top">
-        <div className="f-tile f-tile-statement">
+        <div className="f-tile f-tile-statement" data-animate="">
           <p style={{ margin: 0, fontSize: "1.375rem", lineHeight: 1.25, letterSpacing: "-0.02em", maxWidth: "24ch" }}>
             Custom-trained computer vision for notes, formulas, receipts, and QR codes.
           </p>
@@ -82,7 +82,7 @@ export default function TileFooter() {
       </div>
 
       <div className="footer-row-bottom">
-        <div className="f-tile f-tile-wordmark">
+        <div className="f-tile f-tile-wordmark" data-animate="">
           <p className="f-wordmark-giant">RECOCHAR</p>
         </div>
 
@@ -91,6 +91,8 @@ export default function TileFooter() {
           target="_blank"
           rel="noopener noreferrer"
           className="f-tile f-tile-accent"
+          data-animate=""
+          data-delay="1"
         >
           <span style={{ fontSize: "1.75rem", fontWeight: 500, letterSpacing: "-0.03em", lineHeight: 1.1 }}>
             By Valor

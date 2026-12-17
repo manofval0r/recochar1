@@ -69,7 +69,7 @@ export default function MetricsEdgeSection() {
 
   return (
     <section id="metrics" className="metrics-section" aria-label="Model validation metrics">
-      <div className="wrap metrics-top">
+      <div className="wrap metrics-top" data-animate="">
         <div>
           <p className="metrics-hero-num">{heroPct}%</p>
           <p className="metrics-claim">
@@ -128,6 +128,8 @@ export default function MetricsEdgeSection() {
             <div
               key={bar.label}
               className="bar-col"
+              data-animate=""
+              data-delay={String(Math.min(3, bars.indexOf(bar) % 4))}
               onMouseEnter={() => setHovered(bar.label)}
               onMouseLeave={() => setHovered(null)}
             >

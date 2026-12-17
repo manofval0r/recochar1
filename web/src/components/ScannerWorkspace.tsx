@@ -578,7 +578,7 @@ export default function ScannerWorkspace() {
           )}
         </div>
 
-        {/* Bottom Controls: Shutter / Retake + Samples + Confidence */}
+        {/* Bottom Controls: Shutter / Retake + Confidence */}
         <div className="toolbar">
           <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}>
             {mode === "camera" && !frozen && (
@@ -605,17 +605,6 @@ export default function ScannerWorkspace() {
                 Resume Live Feed
               </button>
             )}
-            {SAMPLES.map((s) => (
-              <button
-                key={s.src}
-                type="button"
-                className="btn-ghost"
-                onClick={() => loadSample(s.src)}
-                disabled={loading}
-              >
-                {s.label}
-              </button>
-            ))}
           </div>
 
           <label
@@ -624,7 +613,7 @@ export default function ScannerWorkspace() {
               alignItems: "center",
               gap: "8px",
               fontSize: "0.8125rem",
-              color: "var(--muted)",
+              color: "#c6c6c6",
               fontVariantNumeric: "tabular-nums",
             }}
           >
@@ -644,6 +633,22 @@ export default function ScannerWorkspace() {
               style={{ width: "76px", accentColor: "var(--accent)" }}
             />
           </label>
+        </div>
+
+        {/* Real Project Specimen Thumbnails */}
+        <div className="sample-strip" aria-label="Sample dataset frames">
+          {SAMPLES.map((s) => (
+            <button
+              key={s.src}
+              type="button"
+              className="sample-thumb-btn"
+              onClick={() => loadSample(s.src)}
+              disabled={loading}
+            >
+              <img src={s.src} alt={`${s.label} dataset frame`} width={36} height={48} className="sample-thumb-img" />
+              <span style={{ fontSize: "0.8125rem", fontWeight: 500, color: "var(--ink)" }}>{s.label}</span>
+            </button>
+          ))}
         </div>
       </div>
 

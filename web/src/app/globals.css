@@ -188,7 +188,7 @@ pre {
 .hero-sub {
   font-size: var(--step-lead);
   line-height: 1.38;
-  color: var(--muted);
+  color: #dcdcdc;
   max-width: 44ch;
   margin: 0;
 }
@@ -408,18 +408,54 @@ pre {
   text-align: center;
   gap: var(--s-3);
   padding: var(--s-8);
-  color: var(--muted);
+  background: #0c0c0c;
+  color: #c6c6c6;
   cursor: pointer;
   width: 100%;
   height: 100%;
-  border: 1px dashed rgba(255, 255, 255, 0.14);
+  border: 0;
   border-radius: var(--r-sm);
-  transition: border-color 150ms var(--ease-std), background-color 150ms var(--ease-std);
+  transition: background-color 150ms var(--ease-std);
 }
 
 .dropzone-empty:hover {
-  border-color: var(--accent);
-  background: rgba(160, 134, 114, 0.04);
+  background: #141414;
+}
+
+.sample-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-2);
+}
+
+.sample-thumb-btn {
+  border: 0;
+  background: var(--bg);
+  padding: 6px;
+  border-radius: var(--r-sm);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 140ms var(--ease-std), transform 120ms var(--ease-out);
+}
+
+.sample-thumb-btn:hover {
+  background: var(--surface-2);
+}
+
+.sample-thumb-btn:active {
+  transform: scale(0.98);
+}
+
+.sample-thumb-img {
+  width: 36px;
+  height: 48px;
+  object-fit: cover;
+  border-radius: 2px;
+  flex-shrink: 0;
+  display: block;
 }
 
 /* Output Panel */
@@ -800,11 +836,20 @@ pre {
   background: var(--accent-hover);
 }
 
-/* Scroll reveal motion */
-.reveal {
+/* Scroll & load reveal motion (GPU transform + opacity only) */
+[data-animate] {
+  opacity: 0;
+  transform: translateY(22px);
+  transition: opacity 480ms var(--ease-out), transform 480ms var(--ease-out);
+}
+
+[data-animate][data-delay="1"] { transition-delay: 70ms; }
+[data-animate][data-delay="2"] { transition-delay: 140ms; }
+[data-animate][data-delay="3"] { transition-delay: 210ms; }
+
+[data-animate][data-visible="true"] {
   opacity: 1;
   transform: translateY(0);
-  transition: opacity 420ms var(--ease-out), transform 420ms var(--ease-out);
 }
 
 /* Responsive Breakpoints */

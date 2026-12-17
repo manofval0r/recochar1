@@ -35,7 +35,7 @@ export default function PipelineStrip() {
   return (
     <section id="pipeline" className="fields-section" aria-label="Recognition pipeline">
       {STAGES.map((stage, idx) => (
-        <div key={idx} className="field-col">
+        <div key={idx} className="field-col" data-animate="" data-delay={String(idx)}>
           <div>
             {stage.heading ? (
               <h2 className="field-heading">{stage.heading}</h2>
@@ -45,6 +45,22 @@ export default function PipelineStrip() {
           </div>
 
           <div className="field-card" data-ui="true">
+            {idx === 0 && (
+              <img
+                src="/samples/physics_note.jpg"
+                alt="Handwritten physics note captured by camera"
+                width={232}
+                height={112}
+                style={{
+                  width: "100%",
+                  height: "112px",
+                  objectFit: "cover",
+                  borderRadius: "2px",
+                  marginBottom: "14px",
+                  display: "block",
+                }}
+              />
+            )}
             <div
               style={{
                 display: "flex",

@@ -1,4 +1,5 @@
 import React from "react";
+import MotionObserver from "@/components/MotionObserver";
 import ScannerWorkspace from "@/components/ScannerWorkspace";
 import OutputIndexSection from "@/components/OutputIndexSection";
 import PipelineStrip from "@/components/PipelineStrip";
@@ -8,6 +9,7 @@ import TileFooter from "@/components/TileFooter";
 export default function HomePage() {
   return (
     <>
+      <MotionObserver />
       <header className="site-nav">
         <a href="#" className="wordmark">
           <svg
@@ -41,12 +43,12 @@ export default function HomePage() {
         <section className="hero-section wrap">
           <div className="hero-top">
             <div>
-              <h1 className="hero-headline">
+              <h1 className="hero-headline" data-animate="">
                 Read pages, math,
                 <br />
                 and codes live.
               </h1>
-              <p className="hero-sub">
+              <p className="hero-sub" data-animate="" data-delay="1">
                 A custom-trained YOLO11 vision engine that detects handwritten notes, formulas, printed pages, receipts, and QR codes — returning clean Markdown, tables, and LaTeX.
               </p>
             </div>
@@ -54,6 +56,8 @@ export default function HomePage() {
             {/* Minimal 2D mathematical & optical geometry schematic */}
             <svg
               className="hero-formula-art"
+              data-animate=""
+              data-delay="2"
               viewBox="0 0 280 120"
               fill="none"
               aria-hidden="true"
