@@ -31,6 +31,12 @@ const STAGES = [
   },
 ];
 
+const SPECIMENS = [
+  "/samples/physics_note.jpg",
+  "/samples/lecture_note.jpg",
+  "/samples/spiral_note.jpg",
+];
+
 export default function PipelineStrip() {
   return (
     <section id="pipeline" className="fields-section" aria-label="Recognition pipeline">
@@ -44,23 +50,25 @@ export default function PipelineStrip() {
             )}
           </div>
 
+          {idx < 3 && (
+            <img
+              src={SPECIMENS[idx]}
+              alt={`Captured notebook dataset specimen ${idx + 1}`}
+              width={280}
+              height={132}
+              style={{
+                width: "100%",
+                maxWidth: "280px",
+                height: "132px",
+                objectFit: "cover",
+                borderRadius: "4px",
+                margin: "20px auto 0",
+                display: "block",
+              }}
+            />
+          )}
+
           <div className="field-card" data-ui="true">
-            {idx === 0 && (
-              <img
-                src="/samples/physics_note.jpg"
-                alt="Handwritten physics note captured by camera"
-                width={232}
-                height={112}
-                style={{
-                  width: "100%",
-                  height: "112px",
-                  objectFit: "cover",
-                  borderRadius: "2px",
-                  marginBottom: "14px",
-                  display: "block",
-                }}
-              />
-            )}
             <div
               style={{
                 display: "flex",
