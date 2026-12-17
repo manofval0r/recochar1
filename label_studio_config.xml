@@ -1,0 +1,11 @@
+<View>
+  <Header value="DocLens document &amp; code detection"/>
+  <Image name="image" value="$image" zoom="true" zoomControl="true" rotateControl="true"/>
+  <RectangleLabels name="label" toName="image">
+    <Label value="handwritten_note" background="#8AE234"/>
+    <Label value="printed_page" background="#729FCF"/>
+    <Label value="receipt" background="#FCE94F"/>
+    <Label value="qr_code" background="#EF2929"/>
+    <Label value="formula" background="#AD7FA8"/>
+  </RectangleLabels>
+</View>

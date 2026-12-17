@@ -1,0 +1,11 @@
+# Ultralytics / YOLO dataset config.
+# Order + spelling must match label_studio_config.xml.
+path: C:/Users/HomePC/Documents/School Stuff/300LVL/SEM 1/Artificial Intelligence/Projects/DocLens
+train: train/images
+val: val/images
+names:
+  0: handwritten_note
+  1: printed_page
+  2: receipt
+  3: qr_code
+  4: formula
