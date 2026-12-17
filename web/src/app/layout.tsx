@@ -11,7 +11,7 @@ const hanken = Hanken_Grotesk({
 });
 
 export const metadata: Metadata = {
-  title: "RecoChar1 — Optical Document, Formula & QR Recognition",
+  title: "RecoChar — Optical Document, Formula & QR Recognition",
   description:
     "Custom-trained YOLO11 computer vision system recognizing handwritten notes, mathematical formulas, printed pages, receipts, and QR codes into structured Markdown and LaTeX.",
 };

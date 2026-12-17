@@ -268,7 +268,7 @@ export default function ScannerWorkspace() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `recochar1-${result.primary_class}.md`;
+    a.download = `recochar-${result.primary_class}.md`;
     a.click();
     URL.revokeObjectURL(url);
   };

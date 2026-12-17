@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from backend.extractor import analyze_image, get_yolo, load_metrics
 
-app = FastAPI(title="RecoChar1 / DocLens API", version="1.0.0")
+app = FastAPI(title="RecoChar API", version="1.0.0")
 
 app.add_middleware(
     CORSMiddleware,

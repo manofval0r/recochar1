@@ -22,7 +22,7 @@ export default function HomePage() {
             <path d="M7 18H2V13" stroke="#f2f2f2" strokeWidth="2" />
             <rect x="7" y="7" width="6" height="6" fill="#a08672" />
           </svg>
-          RecoChar1
+          RecoChar
         </a>
 
         <nav className="nav-links" aria-label="Primary navigation">
