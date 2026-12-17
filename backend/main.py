@@ -36,6 +36,8 @@ def metrics():
 async def analyze(
     file: UploadFile = File(...),
     conf: float = Form(0.25),
+    auto_crop: bool = Form(True),
+    enhance_ink: bool = Form(False),
     x_gemini_key: str | None = Header(default=None),
 ):
     raw = await file.read()
@@ -45,4 +47,10 @@ async def analyze(
     img = cv2.imdecode(arr, cv2.IMREAD_COLOR)
     if img is None:
         raise HTTPException(status_code=400, detail="Unsupported or corrupted image file.")
-    return analyze_image(img, conf=conf, gemini_key=x_gemini_key)
+    return analyze_image(
+        img,
+        conf=conf,
+        auto_crop=auto_crop,
+        enhance_ink=enhance_ink,
+        gemini_key=x_gemini_key,
+    )

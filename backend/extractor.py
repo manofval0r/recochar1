@@ -231,7 +231,35 @@ def optional_gemini_refine(img_bgr: np.ndarray, primary_class: str, api_key: str
     return None
 
 
-def analyze_image(img_bgr: np.ndarray, conf: float = 0.25, gemini_key: str | None = None) -> dict[str, Any]:
+def enhance_scan_ink(img_bgr: np.ndarray) -> np.ndarray:
+    """Gentle CLAHE luminance boost + unsharp mask so faint handwriting pops for OCR."""
+    lab = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2LAB)
+    l_ch, a_ch, b_ch = cv2.split(lab)
+    clahe = cv2.createCLAHE(clipLimit=2.2, tileGridSize=(8, 8))
+    l_eq = clahe.apply(l_ch)
+    merged = cv2.cvtColor(cv2.merge([l_eq, a_ch, b_ch]), cv2.COLOR_LAB2BGR)
+    blur = cv2.GaussianBlur(merged, (0, 0), 1.2)
+    return cv2.addWeighted(merged, 1.35, blur, -0.35, 0)
+
+
+def encode_preview_data_url(img_bgr: np.ndarray, max_dim: int = 720) -> str | None:
+    h, w = img_bgr.shape[:2]
+    if max(h, w) > max_dim:
+        scale = max_dim / max(h, w)
+        img_bgr = cv2.resize(img_bgr, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_AREA)
+    ok, buf = cv2.imencode(".jpg", img_bgr, [int(cv2.IMWRITE_JPEG_QUALITY), 84])
+    if not ok:
+        return None
+    return "data:image/jpeg;base64," + base64.b64encode(buf.tobytes()).decode("ascii")
+
+
+def analyze_image(
+    img_bgr: np.ndarray,
+    conf: float = 0.25,
+    auto_crop: bool = True,
+    enhance_ink: bool = False,
+    gemini_key: str | None = None,
+) -> dict[str, Any]:
     t0 = time.perf_counter()
     h, w = img_bgr.shape[:2]
     sharpness = compute_sharpness(img_bgr)
@@ -270,17 +298,22 @@ def analyze_image(img_bgr: np.ndarray, conf: float = 0.25, gemini_key: str | Non
                 "bbox": qr["bbox"],
             })
 
-    # 3. Stage 2b: Local RapidOCR on best crop (or full image)
+    # 3. Stage 2b: Auto-crop using Stage 1 YOLO box + optional ink enhancement before RapidOCR
     crop = img_bgr
     primary_class = detections[0]["class_name"] if detections else "document"
-    if detections and detections[0]["class_name"] != "qr_code":
+    cropped = False
+    if auto_crop and detections and detections[0]["class_name"] != "qr_code":
         bx1, by1, bx2, by2 = detections[0]["bbox"]
         px1, py1 = max(0, int(bx1 * w)), max(0, int(by1 * h))
         px2, py2 = min(w, int(bx2 * w)), min(h, int(by2 * h))
         if (px2 - px1) > 40 and (py2 - py1) > 40:
             crop = img_bgr[py1:py2, px1:px2]
+            cropped = True
 
-    ocr_items = run_ocr(crop)
+    ocr_input = enhance_scan_ink(crop) if enhance_ink else crop
+    cropped_preview = encode_preview_data_url(ocr_input) if (cropped or enhance_ink) else None
+
+    ocr_items = run_ocr(ocr_input)
     rows = group_into_rows(ocr_items)
     lines = [" ".join(c["text"] for c in r) for r in rows]
     plain_text = "\n".join(lines)
@@ -329,6 +362,7 @@ def analyze_image(img_bgr: np.ndarray, conf: float = 0.25, gemini_key: str | Non
         "has_diagram": has_diagram,
         "receipt": receipt_data,
         "sharpness": sharpness,
+        "cropped_preview": cropped_preview,
         "ai_enhanced": bool(ai_markdown),
         "latency_ms": latency_ms,
         "image_size": {"width": w, "height": h},

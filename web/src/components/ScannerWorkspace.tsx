@@ -17,6 +17,9 @@ import {
   Sparkles,
   ExternalLink,
   SlidersHorizontal,
+  Crop,
+  Contrast,
+  RotateCw,
 } from "lucide-react";
 
 interface Detection {
@@ -42,6 +45,7 @@ interface AnalysisResult {
   has_table: boolean;
   has_diagram: boolean;
   sharpness: number;
+  cropped_preview?: string | null;
   ai_enhanced: boolean;
   latency_ms: number;
   image_size: { width: number; height: number };
@@ -62,6 +66,9 @@ export default function ScannerWorkspace() {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [lastBlob, setLastBlob] = useState<Blob | null>(null);
   const [conf, setConf] = useState<number>(0.25);
+  const [autoCrop, setAutoCrop] = useState<boolean>(true);
+  const [enhanceInk, setEnhanceInk] = useState<boolean>(false);
+  const [showCropped, setShowCropped] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<AnalysisResult | null>(null);
@@ -77,6 +84,7 @@ export default function ScannerWorkspace() {
   const [torchSupported, setTorchSupported] = useState<boolean>(false);
   const [autoCapture, setAutoCapture] = useState<boolean>(false);
   const [liveSharpness, setLiveSharpness] = useState<number>(0);
+  const [lightCue, setLightCue] = useState<"ok" | "dark" | "glare">("ok");
   const [steadyTicks, setSteadyTicks] = useState<number>(0);
   const [frozen, setFrozen] = useState<boolean>(false);
 
@@ -91,13 +99,15 @@ export default function ScannerWorkspace() {
   }, []);
 
   const analyzeBlob = useCallback(
-    async (blob: Blob, threshold = conf) => {
+    async (blob: Blob, threshold = conf, cropFlag = autoCrop, inkFlag = enhanceInk) => {
       setLoading(true);
       setError(null);
       try {
         const fd = new FormData();
         fd.append("file", blob, "capture.jpg");
         fd.append("conf", String(threshold));
+        fd.append("auto_crop", String(cropFlag));
+        fd.append("enhance_ink", String(inkFlag));
         const res = await fetch("/api/analyze", { method: "POST", body: fd });
         if (!res.ok) {
           const msg = await res.text();
@@ -105,13 +115,14 @@ export default function ScannerWorkspace() {
         }
         const data: AnalysisResult = await res.json();
         setResult(data);
+        if (!data.cropped_preview) setShowCropped(false);
       } catch (e) {
         setError(e instanceof Error ? e.message : "Could not reach inference backend.");
       } finally {
         setLoading(false);
       }
     },
-    [conf]
+    [conf, autoCrop, enhanceInk]
   );
 
   const startCamera = useCallback(
@@ -191,6 +202,8 @@ export default function ScannerWorkspace() {
       ctx.drawImage(video, 0, 0, 160, 120);
       const { data } = ctx.getImageData(0, 0, 160, 120);
       let edgeSum = 0;
+      let lumaSum = 0;
+      let brightPixels = 0;
       let count = 0;
       for (let y = 1; y < 119; y += 2) {
         for (let x = 1; x < 159; x += 2) {
@@ -199,14 +212,22 @@ export default function ScannerWorkspace() {
           const lumR = data[i + 4] * 0.299 + data[i + 5] * 0.587 + data[i + 6] * 0.114;
           const lumD = data[i + 640] * 0.299 + data[i + 641] * 0.587 + data[i + 642] * 0.114;
           edgeSum += Math.abs(lum - lumR) + Math.abs(lum - lumD);
+          lumaSum += lum;
+          if (lum > 245) brightPixels++;
           count++;
         }
       }
       const score = Math.round((edgeSum / Math.max(1, count)) * 10);
+      const meanLuma = lumaSum / Math.max(1, count);
+      const brightPct = (brightPixels / Math.max(1, count)) * 100;
       setLiveSharpness(score);
-      if (autoCapture && !loading && score >= 85) {
+      setLightCue(meanLuma < 52 ? "dark" : brightPct > 14 ? "glare" : "ok");
+      if (autoCapture && !loading && score >= 85 && meanLuma >= 52) {
         setSteadyTicks((prev) => {
           if (prev + 1 >= 4) {
+            if (typeof navigator !== "undefined" && "vibrate" in navigator) {
+              navigator.vibrate(20);
+            }
             captureFromCamera();
             return 0;
           }
@@ -273,7 +294,45 @@ export default function ScannerWorkspace() {
     URL.revokeObjectURL(url);
   };
 
-  const isSharp = liveSharpness >= 85;
+  const rotateCurrentImage = async () => {
+    if (!previewUrl) return;
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.src = previewUrl;
+    await new Promise((resolve) => {
+      img.onload = resolve;
+    });
+    const canvas = document.createElement("canvas");
+    canvas.width = img.naturalHeight;
+    canvas.height = img.naturalWidth;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.translate(canvas.width / 2, canvas.height / 2);
+    ctx.rotate(Math.PI / 2);
+    ctx.drawImage(img, -img.naturalWidth / 2, -img.naturalHeight / 2);
+    canvas.toBlob(
+      (blob) => {
+        if (!blob) return;
+        const url = URL.createObjectURL(blob);
+        setPreviewUrl(url);
+        setLastBlob(blob);
+        setShowCropped(false);
+        analyzeBlob(blob);
+      },
+      "image/jpeg",
+      0.92
+    );
+  };
+
+  const isSharp = liveSharpness >= 85 && lightCue === "ok";
+  const hudStatus =
+    lightCue === "dark"
+      ? "Low light · try Torch"
+      : lightCue === "glare"
+        ? "Glare · tilt slightly"
+        : liveSharpness >= 85
+          ? "Sharp · Ready"
+          : "Hold steady";
 
   return (
     <div id="scanner" className="scanner-shell" data-ui="true">
@@ -338,15 +397,57 @@ export default function ScannerWorkspace() {
               </>
             )}
             {mode === "upload" && (
-              <button
-                type="button"
-                className="btn-ghost"
-                onClick={() => fileInputRef.current?.click()}
-              >
-                <Upload size={14} />
-                Choose Image
-              </button>
+              <>
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  <Upload size={14} />
+                  Choose Image
+                </button>
+                {previewUrl && (
+                  <button
+                    type="button"
+                    className="btn-ghost"
+                    onClick={rotateCurrentImage}
+                    disabled={loading}
+                    title="Rotate image 90 degrees clockwise"
+                  >
+                    <RotateCw size={14} />
+                    Rotate
+                  </button>
+                )}
+              </>
             )}
+            <button
+              type="button"
+              className="btn-ghost"
+              data-active={autoCrop}
+              onClick={() => {
+                const next = !autoCrop;
+                setAutoCrop(next);
+                if (lastBlob) analyzeBlob(lastBlob, conf, next, enhanceInk);
+              }}
+              title="Auto-crop detected YOLO region before OCR"
+            >
+              <Crop size={14} />
+              Auto-Crop
+            </button>
+            <button
+              type="button"
+              className="btn-ghost"
+              data-active={enhanceInk}
+              onClick={() => {
+                const next = !enhanceInk;
+                setEnhanceInk(next);
+                if (lastBlob) analyzeBlob(lastBlob, conf, autoCrop, next);
+              }}
+              title="Boost handwriting and ink contrast before OCR"
+            >
+              <Contrast size={14} />
+              Ink Boost
+            </button>
           </div>
         </div>
 
@@ -387,7 +488,7 @@ export default function ScannerWorkspace() {
               <div className="camera-hud-top">
                 <span className="hud-chip">
                   <span className="hud-dot" data-state={isSharp ? "ready" : "idle"} />
-                  {isSharp ? "Sharp · Ready" : "Hold steady"}
+                  {hudStatus}
                 </span>
                 <span className="hud-chip">
                   Focus {liveSharpness}
@@ -397,8 +498,29 @@ export default function ScannerWorkspace() {
             </>
           ) : previewUrl ? (
             <>
-              <img src={previewUrl} alt="Captured document preview" className="stage-media" />
-              {result && result.detections.length > 0 && (
+              <img
+                src={showCropped && result?.cropped_preview ? result.cropped_preview : previewUrl}
+                alt="Captured document preview"
+                className="stage-media"
+              />
+              {result?.cropped_preview && (
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  data-active={showCropped}
+                  onClick={() => setShowCropped((v) => !v)}
+                  style={{
+                    position: "absolute",
+                    bottom: "12px",
+                    right: "12px",
+                    zIndex: 4,
+                  }}
+                >
+                  <Crop size={13} />
+                  {showCropped ? "Show Full Frame" : "View Auto-Crop"}
+                </button>
+              )}
+              {!showCropped && result && result.detections.length > 0 && (
                 <div className="stage-overlay" aria-label="Model bounding boxes">
                   {result.detections.map((det, idx) => {
                     const [x1, y1, x2, y2] = det.bbox;
