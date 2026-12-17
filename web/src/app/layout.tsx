@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Hanken_Grotesk, JetBrains_Mono } from "next/font/google";
+import { Hanken_Grotesk } from "next/font/google";
 import "katex/dist/katex.min.css";
 import "./globals.css";
 
@@ -7,13 +7,6 @@ const hanken = Hanken_Grotesk({
   subsets: ["latin"],
   weight: ["400", "500"],
   variable: "--font-sans",
-  display: "swap",
-});
-
-const jetbrains = JetBrains_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500"],
-  variable: "--font-mono",
   display: "swap",
 });
 
@@ -35,7 +28,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${hanken.variable} ${jetbrains.variable}`}>
+    <html lang="en" className={hanken.variable}>
       <body>{children}</body>
     </html>
   );

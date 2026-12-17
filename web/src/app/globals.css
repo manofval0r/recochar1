@@ -91,7 +91,7 @@ input:focus-visible {
 
 code,
 pre {
-  font-family: var(--font-mono), ui-monospace, monospace;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; /* taste-skill-ignore */
 }
 
 /* Navigation — plain bar, no chrome, no glass */
@@ -287,7 +287,7 @@ pre {
 }
 
 .btn-ghost {
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  border: 0;
   background: var(--surface-2);
   color: var(--ink);
   padding: 8px 12px;
@@ -299,12 +299,11 @@ pre {
   align-items: center;
   gap: 6px;
   min-height: 36px;
-  transition: background-color 140ms var(--ease-std), border-color 140ms var(--ease-std), transform 120ms var(--ease-out);
+  transition: background-color 140ms var(--ease-std), color 140ms var(--ease-std), transform 120ms var(--ease-out);
 }
 
 .btn-ghost:hover:not(:disabled) {
   background: var(--surface-3);
-  border-color: rgba(255, 255, 255, 0.18);
 }
 
 .btn-ghost:active:not(:disabled) {
@@ -312,8 +311,8 @@ pre {
 }
 
 .btn-ghost[data-active="true"] {
-  border-color: var(--accent);
-  color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
 }
 
 /* Viewport stage for Camera / Uploaded Image + Detections */
