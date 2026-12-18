@@ -32,6 +32,7 @@ export default function HomePage() {
           <a href="#outputs">Outputs</a>
           <a href="#pipeline">Pipeline</a>
           <a href="#metrics">Metrics</a>
+          <a href="/slides">Slides</a>
         </nav>
 
         <a href="#scanner" className="nav-cta">

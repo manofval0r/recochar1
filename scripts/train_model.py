@@ -51,8 +51,9 @@ val_res = best_model.val(data=DATA_YAML, imgsz=416, device=device, workers=0)
 
 # Export ONNX for portable inference
 onnx_path = best_model.export(format="onnx", imgsz=416, dynamic=False)
-if onnx_path and os.path.isfile(str(onnx_path)):
-    shutil.copy2(str(onnx_path), os.path.join(MODELS_DIR, "best.onnx"))
+dst_onnx = os.path.join(MODELS_DIR, "best.onnx")
+if onnx_path and os.path.isfile(str(onnx_path)) and os.path.abspath(str(onnx_path)) != os.path.abspath(dst_onnx):
+    shutil.copy2(str(onnx_path), dst_onnx)
 
 # Copy evaluation plots for frontend & lecturer report
 for plot_name in ("results.png", "confusion_matrix_normalized.png", "confusion_matrix.png", "PR_curve.png"):

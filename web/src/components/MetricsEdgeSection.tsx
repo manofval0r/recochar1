@@ -99,9 +99,9 @@ export default function MetricsEdgeSection() {
         >
           <figure style={{ margin: 0, background: "var(--surface)", padding: "16px", borderRadius: "var(--r-sm)" }}>
             <img
-              src="/metrics/confusion_matrix_normalized.png"
+              src="/metrics/confusion_matrix_normalized.svg"
               alt="Normalized confusion matrix for custom YOLO11n model"
-              style={{ width: "100%", height: "auto", display: "block", borderRadius: "2px" }}
+              style={{ width: "100%", height: "auto", display: "block", borderRadius: "2px", background: "#f2f2f2" }}
             />
             <figcaption style={{ marginTop: "8px", fontSize: "0.8125rem", color: "var(--muted)" }}>
               Normalized Confusion Matrix (scene-separated validation split)
@@ -109,9 +109,9 @@ export default function MetricsEdgeSection() {
           </figure>
           <figure style={{ margin: 0, background: "var(--surface)", padding: "16px", borderRadius: "var(--r-sm)" }}>
             <img
-              src="/metrics/results.png"
+              src="/metrics/results.svg"
               alt="Training and validation loss and mAP curves"
-              style={{ width: "100%", height: "auto", display: "block", borderRadius: "2px" }}
+              style={{ width: "100%", height: "auto", display: "block", borderRadius: "2px", background: "#f2f2f2" }}
             />
             <figcaption style={{ marginTop: "8px", fontSize: "0.8125rem", color: "var(--muted)" }}>
               Training &amp; Validation Curves ({metrics.epochs} epochs, {metrics.imgsz}px)

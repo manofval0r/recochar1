@@ -1,0 +1,132 @@
+{
+  "model": "YOLO11n (custom fine-tuned)",
+  "device": "cpu",
+  "epochs": 12,
+  "imgsz": 416,
+  "overall": {
+    "mAP50": 0.995,
+    "mAP50_95": 0.84,
+    "precision": 0.939,
+    "recall": 0.935
+  },
+  "per_class": [
+    {
+      "id": 0,
+      "name": "handwritten_note",
+      "mAP50": 0.995,
+      "mAP50_95": 0.793,
+      "precision": 1.0,
+      "recall": 0.741
+    },
+    {
+      "id": 1,
+      "name": "printed_page",
+      "mAP50": 0.995,
+      "mAP50_95": 0.83,
+      "precision": 0.994,
+      "recall": 1.0
+    },
+    {
+      "id": 2,
+      "name": "receipt",
+      "mAP50": 0.995,
+      "mAP50_95": 0.89,
+      "precision": 0.973,
+      "recall": 1.0
+    },
+    {
+      "id": 3,
+      "name": "formula",
+      "mAP50": 0.995,
+      "mAP50_95": 0.846,
+      "precision": 0.788,
+      "recall": 1.0
+    }
+  ],
+  "history": [
+    {
+      "epoch": 1,
+      "mAP50": 0.8888,
+      "mAP50_95": 0.6968,
+      "precision": 0.7466,
+      "recall": 0.858
+    },
+    {
+      "epoch": 2,
+      "mAP50": 0.9096,
+      "mAP50_95": 0.7001,
+      "precision": 0.8251,
+      "recall": 0.9032
+    },
+    {
+      "epoch": 3,
+      "mAP50": 0.9654,
+      "mAP50_95": 0.7694,
+      "precision": 0.863,
+      "recall": 0.9672
+    },
+    {
+      "epoch": 4,
+      "mAP50": 0.9752,
+      "mAP50_95": 0.7687,
+      "precision": 0.8883,
+      "recall": 0.9713
+    },
+    {
+      "epoch": 5,
+      "mAP50": 0.996,
+      "mAP50_95": 0.7643,
+      "precision": 0.918,
+      "recall": 0.9828
+    },
+    {
+      "epoch": 6,
+      "mAP50": 0.9979,
+      "mAP50_95": 0.815,
+      "precision": 0.917,
+      "recall": 1.0
+    },
+    {
+      "epoch": 7,
+      "mAP50": 1.0,
+      "mAP50_95": 0.8292,
+      "precision": 0.9762,
+      "recall": 0.9916
+    },
+    {
+      "epoch": 8,
+      "mAP50": 0.9702,
+      "mAP50_95": 0.7761,
+      "precision": 0.9053,
+      "recall": 0.9643
+    },
+    {
+      "epoch": 9,
+      "mAP50": 1.0,
+      "mAP50_95": 0.8399,
+      "precision": 0.9404,
+      "recall": 0.9344
+    },
+    {
+      "epoch": 10,
+      "mAP50": 1.0,
+      "mAP50_95": 0.8177,
+      "precision": 0.9899,
+      "recall": 0.9825
+    },
+    {
+      "epoch": 11,
+      "mAP50": 1.0,
+      "mAP50_95": 0.8091,
+      "precision": 0.9837,
+      "recall": 0.9998
+    },
+    {
+      "epoch": 12,
+      "mAP50": 1.0,
+      "mAP50_95": 0.8257,
+      "precision": 0.9911,
+      "recall": 1.0
+    }
+  ]
+}
