@@ -361,16 +361,30 @@ def analyze_image(
     ocr_input = preprocess_for_ocr(crop, enhance_ink=enhance_ink)
     cropped_preview = encode_preview_data_url(ocr_input) if (cropped or enhance_ink) else None
 
+    ocr_h, ocr_w = ocr_input.shape[:2]
+    crop_x1, crop_y1, crop_x2, crop_y2 = 0.0, 0.0, 1.0, 1.0
+    if cropped and detections and detections[0]["class_name"] != "qr_code":
+        crop_x1, crop_y1, crop_x2, crop_y2 = detections[0]["bbox"]
+
     ocr_items = run_ocr(ocr_input)
     rows = group_into_rows(ocr_items)
     lines = [" ".join(c["text"] for c in r) for r in rows]
-    ocr_lines = [
-        {
+    ocr_lines = []
+    for r in rows:
+        rx1 = min(c["x"] for c in r) / max(1, ocr_w)
+        ry1 = min(c["y"] for c in r) / max(1, ocr_h)
+        rx2 = max(c["x2"] for c in r) / max(1, ocr_w)
+        ry2 = max(c["y2"] for c in r) / max(1, ocr_h)
+        # Map crop-relative box back to full-image normalized coordinates
+        fx1 = round(crop_x1 + rx1 * (crop_x2 - crop_x1), 4)
+        fy1 = round(crop_y1 + ry1 * (crop_y2 - crop_y1), 4)
+        fx2 = round(crop_x1 + rx2 * (crop_x2 - crop_x1), 4)
+        fy2 = round(crop_y1 + ry2 * (crop_y2 - crop_y1), 4)
+        ocr_lines.append({
             "text": " ".join(c["text"] for c in r),
             "confidence": round(sum(c["confidence"] for c in r) / max(1, len(r)), 3),
-        }
-        for r in rows
-    ]
+            "bbox": [fx1, fy1, fx2, fy2],
+        })
     avg_ocr_conf = round(
         sum(l["confidence"] for l in ocr_lines) / max(1, len(ocr_lines)), 3
     ) if ocr_lines else 0.0

@@ -42,6 +42,24 @@ export default function HomePage() {
 
       <main>
         <section className="hero-section wrap">
+          {/* Subtle Chalkboard Math Atmosphere */}
+          <svg
+            className="chalk-backdrop"
+            viewBox="0 0 1440 360"
+            preserveAspectRatio="xMidYMin slice"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path d="M840 60 L880 18 L920 60 Z" stroke="#eef0ec" strokeWidth="1.2" />
+            <path d="M880 18 V60" stroke="#99a8a4" strokeWidth="1" strokeDasharray="3 3" />
+            <path d="M1010 110 C1050 30, 1110 30, 1150 110 S1230 190, 1280 70" stroke="#eef0ec" strokeWidth="1.3" />
+            <path d="M990 110 H1290" stroke="#99a8a4" strokeWidth="1" />
+            <polygon points="730,150 755,135 780,150 780,178 755,193 730,178" stroke="#d8dec9" strokeWidth="1.2" />
+            <circle cx="755" cy="164" r="14" stroke="#99a8a4" strokeWidth="1" strokeDasharray="4 3" />
+            <text x="640" y="92" fill="#eef0ec" fontSize="18">∫ f(x) dx</text>
+            <text x="950" y="210" fill="#d8dec9" fontSize="16">Δx = v₀t + ½at²</text>
+            <text x="1220" y="220" fill="#eef0ec" fontSize="16">tan⁻¹(Δy / Δx)</text>
+          </svg>
           <div className="hero-top">
             <div>
               <h1 className="hero-headline" data-animate="">

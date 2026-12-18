@@ -160,19 +160,31 @@ pre {
   padding-inline: var(--gutter);
 }
 
-/* Hero — Column + live working scanner fragment */
+/* Hero — Column + live working Optical Studio workbench */
 .hero-section {
   position: relative;
-  padding-top: var(--s-8);
+  padding-top: var(--s-6);
   padding-bottom: var(--s-24);
 }
 
+.chalk-backdrop {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 360px;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: 0.14;
+  z-index: 0;
+}
+
 .hero-top {
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--s-8);
   align-items: end;
-  margin-bottom: var(--s-12);
+  margin-bottom: var(--s-8);
 }
 
 .hero-headline {
@@ -200,13 +212,15 @@ pre {
   flex-shrink: 0;
 }
 
-/* Scanner Workspace (data-ui fragment) */
+/* Scanner Workspace (data-ui Optical Studio fragment) */
 .scanner-shell {
+  position: relative;
+  z-index: 1;
   background: var(--surface);
   border-radius: var(--r-md);
   padding: var(--s-6);
   display: grid;
-  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr);
   gap: var(--s-6);
 }
 
@@ -339,6 +353,140 @@ pre {
   position: absolute;
   inset: 0;
   pointer-events: none;
+}
+
+/* Optical Scan Sweep during inference (GPU transform only) */
+.scan-beam {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--accent);
+  opacity: 0.9;
+  animation: scan-sweep 1.6s var(--ease-std) infinite alternate;
+  will-change: transform;
+}
+
+@keyframes scan-sweep {
+  0% { transform: translateY(16px); }
+  100% { transform: translateY(360px); }
+}
+
+/* Animated YOLO Detection Box with Corner Locks */
+.yolo-box {
+  position: absolute;
+  border: 1px solid rgba(216, 222, 201, 0.45);
+  border-radius: 2px;
+  animation: box-lock 260ms var(--ease-out) both;
+  pointer-events: auto;
+  cursor: pointer;
+  transition: border-color 140ms var(--ease-std), background-color 140ms var(--ease-std);
+}
+
+.yolo-box[data-primary="true"] {
+  border-color: var(--accent);
+}
+
+.yolo-box:hover {
+  background: rgba(216, 222, 201, 0.06);
+}
+
+@keyframes box-lock {
+  0% { opacity: 0; transform: scale(1.04); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+.yolo-corner {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-color: var(--accent);
+  border-style: solid;
+  border-width: 0;
+}
+
+.yc-tl { top: -2px; left: -2px; border-top-width: 2px; border-left-width: 2px; }
+.yc-tr { top: -2px; right: -2px; border-top-width: 2px; border-right-width: 2px; }
+.yc-bl { bottom: -2px; left: -2px; border-bottom-width: 2px; border-left-width: 2px; }
+.yc-br { bottom: -2px; right: -2px; border-bottom-width: 2px; border-right-width: 2px; }
+
+/* Interactive OCR Text Line Boxes (Bidirectional Hover) */
+.ocr-box {
+  position: absolute;
+  border: 1px solid rgba(238, 240, 236, 0.25);
+  background: rgba(238, 240, 236, 0.04);
+  pointer-events: auto;
+  cursor: pointer;
+  transition: background-color 120ms var(--ease-std), border-color 120ms var(--ease-std);
+}
+
+.ocr-box[data-highlighted="true"],
+.ocr-box:hover {
+  border-color: var(--accent);
+  background: rgba(216, 222, 201, 0.24);
+}
+
+.conf-row {
+  cursor: pointer;
+  border-radius: 3px;
+  padding: 6px 8px;
+  transition: background-color 120ms var(--ease-std);
+}
+
+.conf-row[data-highlighted="true"],
+.conf-row:hover {
+  background: var(--surface-2);
+}
+
+/* Floating Canvas Layer Switcher */
+.canvas-dock {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.canvas-dock > * {
+  pointer-events: auto;
+}
+
+/* Session Scan History Filmstrip */
+.history-strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-top: 2px;
+}
+
+.history-chip {
+  border: 0;
+  background: var(--bg);
+  padding: 5px 10px 5px 5px;
+  border-radius: var(--r-sm);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 140ms var(--ease-std), transform 120ms var(--ease-out);
+}
+
+.history-chip[data-active="true"] {
+  background: var(--surface-3);
+}
+
+.history-chip:hover {
+  background: var(--surface-2);
+}
+
+.history-chip:active {
+  transform: scale(0.98);
 }
 
 /* Camera Reticle Cues */

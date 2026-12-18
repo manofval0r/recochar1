@@ -41,6 +41,13 @@ interface QrResult {
 interface OcrLine {
   text: string;
   confidence: number;
+  bbox?: [number, number, number, number];
+}
+
+interface ScanHistoryItem {
+  id: string;
+  previewUrl: string;
+  result: AnalysisResult;
 }
 
 interface AnalysisResult {
@@ -84,8 +91,12 @@ export default function ScannerWorkspace() {
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const [copied, setCopied] = useState<boolean>(false);
   const [copiedFormulaIdx, setCopiedFormulaIdx] = useState<number | null>(null);
-  const [showConfidence, setShowConfidence] = useState<boolean>(false);
+  const [showConfidence, setShowConfidence] = useState<boolean>(true);
   const [showKeyDrawer, setShowKeyDrawer] = useState<boolean>(false);
+  const [showOcrBoxes, setShowOcrBoxes] = useState<boolean>(true);
+  const [hoveredLineIdx, setHoveredLineIdx] = useState<number | null>(null);
+  const [history, setHistory] = useState<ScanHistoryItem[]>([]);
+  const [activeScanId, setActiveScanId] = useState<string | null>(null);
   const [geminiKey, setGeminiKey] = useState<string>("");
 
   useEffect(() => {
@@ -122,9 +133,16 @@ export default function ScannerWorkspace() {
   }, []);
 
   const analyzeBlob = useCallback(
-    async (blob: Blob, threshold = conf, cropFlag = autoCrop, inkFlag = enhanceInk) => {
+    async (
+      blob: Blob,
+      threshold = conf,
+      cropFlag = autoCrop,
+      inkFlag = enhanceInk,
+      previewOverride?: string
+    ) => {
       setLoading(true);
       setError(null);
+      setHoveredLineIdx(null);
       try {
         const fd = new FormData();
         fd.append("file", blob, "capture.jpg");
@@ -141,13 +159,19 @@ export default function ScannerWorkspace() {
         const data: AnalysisResult = await res.json();
         setResult(data);
         if (!data.cropped_preview) setShowCropped(false);
+        const thumbUrl = previewOverride || previewUrl;
+        if (thumbUrl) {
+          const id = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+          setActiveScanId(id);
+          setHistory((prev) => [{ id, previewUrl: thumbUrl, result: data }, ...prev].slice(0, 6));
+        }
       } catch (e) {
         setError(e instanceof Error ? e.message : "Could not reach inference backend.");
       } finally {
         setLoading(false);
       }
     },
-    [conf, autoCrop, enhanceInk, geminiKey]
+    [conf, autoCrop, enhanceInk, geminiKey, previewUrl]
   );
 
   const startCamera = useCallback(
@@ -282,7 +306,7 @@ export default function ScannerWorkspace() {
     const url = URL.createObjectURL(file);
     setPreviewUrl(url);
     setLastBlob(file);
-    analyzeBlob(file);
+    analyzeBlob(file, conf, autoCrop, enhanceInk, url);
   };
 
   const loadSample = async (src: string) => {
@@ -292,7 +316,7 @@ export default function ScannerWorkspace() {
     const res = await fetch(src);
     const blob = await res.blob();
     setLastBlob(blob);
-    analyzeBlob(blob);
+    analyzeBlob(blob, conf, autoCrop, enhanceInk, src);
   };
 
   const copyOutput = async () => {
@@ -528,41 +552,32 @@ export default function ScannerWorkspace() {
                 alt="Captured document preview"
                 className="stage-media"
               />
-              {result?.cropped_preview && (
-                <button
-                  type="button"
-                  className="btn-ghost"
-                  data-active={showCropped}
-                  onClick={() => setShowCropped((v) => !v)}
-                  style={{
-                    position: "absolute",
-                    bottom: "12px",
-                    right: "12px",
-                    zIndex: 4,
-                  }}
-                >
-                  <Crop size={13} />
-                  {showCropped ? "Show Full Frame" : "View Auto-Crop"}
-                </button>
+              {loading && (
+                <div className="stage-overlay" aria-hidden="true">
+                  <div className="scan-beam" />
+                </div>
               )}
-              {!showCropped && result && result.detections.length > 0 && (
-                <div className="stage-overlay" aria-label="Model bounding boxes">
+              {!showCropped && result && (
+                <div className="stage-overlay" aria-label="Model bounding boxes and text regions">
                   {result.detections.map((det, idx) => {
                     const [x1, y1, x2, y2] = det.bbox;
                     const isPrimary = idx === 0;
                     return (
                       <div
                         key={`${det.class_name}-${idx}`}
+                        className="yolo-box"
+                        data-primary={isPrimary}
                         style={{
-                          position: "absolute",
                           left: `${x1 * 100}%`,
                           top: `${y1 * 100}%`,
                           width: `${(x2 - x1) * 100}%`,
                           height: `${(y2 - y1) * 100}%`,
-                          border: `2px solid ${isPrimary ? "#d8dec9" : "#eef0ec"}`,
-                          borderRadius: "2px",
                         }}
                       >
+                        <span className="yolo-corner yc-tl" />
+                        <span className="yolo-corner yc-tr" />
+                        <span className="yolo-corner yc-bl" />
+                        <span className="yolo-corner yc-br" />
                         <span
                           style={{
                             position: "absolute",
@@ -572,7 +587,7 @@ export default function ScannerWorkspace() {
                             color: isPrimary ? "#121918" : "#eef0ec",
                             fontSize: "12px",
                             fontWeight: 500,
-                            padding: "2px 6px",
+                            padding: "2px 7px",
                             borderRadius: "2px",
                             whiteSpace: "nowrap",
                             fontVariantNumeric: "tabular-nums",
@@ -583,6 +598,66 @@ export default function ScannerWorkspace() {
                       </div>
                     );
                   })}
+
+                  {showOcrBoxes &&
+                    result.ocr_lines?.map((line, i) => {
+                      if (!line.bbox) return null;
+                      const [x1, y1, x2, y2] = line.bbox;
+                      return (
+                        <div
+                          key={`ocr-${i}`}
+                          className="ocr-box"
+                          data-highlighted={hoveredLineIdx === i}
+                          title={`${line.text} (${Math.round(line.confidence * 100)}%)`}
+                          onMouseEnter={() => setHoveredLineIdx(i)}
+                          onMouseLeave={() => setHoveredLineIdx(null)}
+                          style={{
+                            left: `${x1 * 100}%`,
+                            top: `${y1 * 100}%`,
+                            width: `${Math.max(1, (x2 - x1) * 100)}%`,
+                            height: `${Math.max(1.5, (y2 - y1) * 100)}%`,
+                          }}
+                        />
+                      );
+                    })}
+                </div>
+              )}
+
+              {result && (
+                <div className="canvas-dock">
+                  <div className="seg-group" style={{ background: "rgba(18, 25, 24, 0.9)" }}>
+                    <button
+                      type="button"
+                      className="seg-btn"
+                      data-active={!showCropped}
+                      onClick={() => setShowCropped(false)}
+                      style={{ padding: "5px 10px", fontSize: "0.75rem" }}
+                    >
+                      YOLO Boxes
+                    </button>
+                    {result.ocr_lines && result.ocr_lines.length > 0 && !showCropped && (
+                      <button
+                        type="button"
+                        className="seg-btn"
+                        data-active={showOcrBoxes}
+                        onClick={() => setShowOcrBoxes((v) => !v)}
+                        style={{ padding: "5px 10px", fontSize: "0.75rem" }}
+                      >
+                        Text Regions
+                      </button>
+                    )}
+                    {result.cropped_preview && (
+                      <button
+                        type="button"
+                        className="seg-btn"
+                        data-active={showCropped}
+                        onClick={() => setShowCropped(true)}
+                        style={{ padding: "5px 10px", fontSize: "0.75rem" }}
+                      >
+                        Auto-Crop
+                      </button>
+                    )}
+                  </div>
                 </div>
               )}
             </>
@@ -659,6 +734,35 @@ export default function ScannerWorkspace() {
             />
           </label>
         </div>
+
+        {/* Session Scan History Filmstrip */}
+        {history.length > 0 && (
+          <div className="history-strip" aria-label="Recent scans">
+            {history.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className="history-chip"
+                data-active={item.id === activeScanId}
+                onClick={() => {
+                  setActiveScanId(item.id);
+                  setPreviewUrl(item.previewUrl);
+                  setResult(item.result);
+                  setShowCropped(false);
+                }}
+              >
+                <img
+                  src={item.previewUrl}
+                  alt={item.result.primary_class}
+                  width={26}
+                  height={32}
+                  style={{ width: "26px", height: "32px", objectFit: "cover", borderRadius: "2px" }}
+                />
+                <span style={{ fontSize: "0.75rem", fontWeight: 500 }}>{item.result.primary_class}</span>
+              </button>
+            ))}
+          </div>
+        )}
 
         {/* Real Project Specimen Thumbnails */}
         <div className="sample-strip" aria-label="Sample dataset frames">
@@ -927,7 +1031,13 @@ export default function ScannerWorkspace() {
                           {result.ocr_lines.map((line, i) => {
                             const pct = Math.round(line.confidence * 100);
                             return (
-                              <div key={i} className="conf-row">
+                              <div
+                                key={i}
+                                className="conf-row"
+                                data-highlighted={hoveredLineIdx === i}
+                                onMouseEnter={() => setHoveredLineIdx(i)}
+                                onMouseLeave={() => setHoveredLineIdx(null)}
+                              >
                                 <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                                   {line.text}
                                 </span>
