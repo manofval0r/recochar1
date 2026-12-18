@@ -542,6 +542,83 @@ pre {
   word-break: break-word;
 }
 
+.rendered-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}
+
+.rendered-card {
+  background: var(--surface);
+  border-radius: var(--r-sm);
+  padding: var(--s-4);
+}
+
+.rendered-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s-2);
+  margin-bottom: var(--s-3);
+  font-size: 0.8125rem;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.formula-tile {
+  background: var(--bg);
+  border-radius: var(--r-sm);
+  padding: 12px 14px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  overflow-x: auto;
+}
+
+.conf-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 56px 44px;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 0;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.conf-bar-track {
+  height: 5px;
+  background: var(--surface-2);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.conf-bar-fill {
+  height: 100%;
+  background: var(--accent);
+}
+
+.ai-key-drawer {
+  background: var(--surface);
+  padding: 12px;
+  border-radius: var(--r-sm);
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.ai-key-input {
+  flex: 1;
+  min-width: 180px;
+  background: var(--bg);
+  border: 0;
+  border-radius: var(--r-sm);
+  padding: 8px 12px;
+  font-size: 0.8125rem;
+  color: var(--ink);
+}
+
 /* Dark Mode Skeleton Loader */
 .skeleton-stack {
   display: flex;

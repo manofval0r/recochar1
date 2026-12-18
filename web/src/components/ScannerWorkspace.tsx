@@ -20,6 +20,9 @@ import {
   Crop,
   Contrast,
   RotateCw,
+  KeyRound,
+  ChevronDown,
+  ChevronUp,
 } from "lucide-react";
 
 interface Detection {
@@ -35,6 +38,11 @@ interface QrResult {
   bbox: [number, number, number, number] | null;
 }
 
+interface OcrLine {
+  text: string;
+  confidence: number;
+}
+
 interface AnalysisResult {
   primary_class: string;
   detections: Detection[];
@@ -42,6 +50,8 @@ interface AnalysisResult {
   plain_text: string;
   markdown: string;
   formulas: string[];
+  ocr_lines?: OcrLine[];
+  avg_ocr_confidence?: number;
   has_table: boolean;
   has_diagram: boolean;
   sharpness: number;
@@ -73,6 +83,19 @@ export default function ScannerWorkspace() {
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const [copied, setCopied] = useState<boolean>(false);
+  const [copiedFormulaIdx, setCopiedFormulaIdx] = useState<number | null>(null);
+  const [showConfidence, setShowConfidence] = useState<boolean>(false);
+  const [showKeyDrawer, setShowKeyDrawer] = useState<boolean>(false);
+  const [geminiKey, setGeminiKey] = useState<string>("");
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("recochar_gemini_key");
+      if (saved) setGeminiKey(saved);
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
 
   // Camera state & cues
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -108,7 +131,9 @@ export default function ScannerWorkspace() {
         fd.append("conf", String(threshold));
         fd.append("auto_crop", String(cropFlag));
         fd.append("enhance_ink", String(inkFlag));
-        const res = await fetch("/api/analyze", { method: "POST", body: fd });
+        const headers: Record<string, string> = {};
+        if (geminiKey.trim()) headers["x-gemini-key"] = geminiKey.trim();
+        const res = await fetch("/api/analyze", { method: "POST", body: fd, headers });
         if (!res.ok) {
           const msg = await res.text();
           throw new Error(msg || `Server returned ${res.status}`);
@@ -122,7 +147,7 @@ export default function ScannerWorkspace() {
         setLoading(false);
       }
     },
-    [conf, autoCrop, enhanceInk]
+    [conf, autoCrop, enhanceInk, geminiKey]
   );
 
   const startCamera = useCallback(
@@ -669,7 +694,17 @@ export default function ScannerWorkspace() {
             ))}
           </div>
 
-          <div style={{ display: "flex", gap: "8px" }}>
+          <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+            <button
+              type="button"
+              className="btn-ghost"
+              data-active={Boolean(geminiKey.trim())}
+              onClick={() => setShowKeyDrawer((v) => !v)}
+              title="Optional Gemini Vision API key for cursive handwriting & complex math"
+            >
+              <KeyRound size={14} />
+              {geminiKey.trim() ? "AI Vision On" : "AI Boost"}
+            </button>
             <button type="button" className="btn-ghost" onClick={copyOutput} disabled={!result}>
               {copied ? <Check size={14} /> : <Copy size={14} />}
               {copied ? "Copied" : "Copy"}
@@ -680,6 +715,38 @@ export default function ScannerWorkspace() {
             </button>
           </div>
         </div>
+
+        {showKeyDrawer && (
+          <div className="ai-key-drawer">
+            <input
+              type="password"
+              className="ai-key-input"
+              placeholder="Paste free Gemini API key (saved locally in browser only)"
+              value={geminiKey}
+              onChange={(e) => {
+                const v = e.target.value;
+                setGeminiKey(v);
+                try {
+                  if (v.trim()) window.localStorage.setItem("recochar_gemini_key", v.trim());
+                  else window.localStorage.removeItem("recochar_gemini_key");
+                } catch {
+                  // ignore
+                }
+              }}
+            />
+            <button
+              type="button"
+              className="btn-primary"
+              style={{ minHeight: "34px", padding: "6px 12px" }}
+              onClick={() => {
+                setShowKeyDrawer(false);
+                if (lastBlob) analyzeBlob(lastBlob);
+              }}
+            >
+              Apply &amp; Re-scan
+            </button>
+          </div>
+        )}
 
         {error && (
           <div
@@ -711,13 +778,48 @@ export default function ScannerWorkspace() {
           <>
             <div className="output-meta-row">
               <span className="det-tag det-tag-primary">{result.primary_class}</span>
+              <span className="det-tag">{result.ai_enhanced ? "Gemini Vision" : "Local RapidOCR"}</span>
               <span className="det-tag">{result.detections.length} box{result.detections.length === 1 ? "" : "es"}</span>
               <span className="det-tag">{result.latency_ms} ms</span>
-              <span className="det-tag">Sharpness {result.sharpness}</span>
+              {typeof result.avg_ocr_confidence === "number" && result.avg_ocr_confidence > 0 && (
+                <span className="det-tag">OCR {Math.round(result.avg_ocr_confidence * 100)}%</span>
+              )}
               {result.formulas.length > 0 && <span className="det-tag">{result.formulas.length} formula</span>}
               {result.has_table && <span className="det-tag">Table</span>}
               {result.has_diagram && <span className="det-tag">Diagram</span>}
             </div>
+
+            {!result.ai_enhanced &&
+              result.primary_class === "handwritten_note" &&
+              (result.avg_ocr_confidence ?? 1) < 0.85 && (
+                <div
+                  style={{
+                    background: "var(--surface)",
+                    padding: "10px 12px",
+                    borderRadius: "var(--r-sm)",
+                    fontSize: "0.8125rem",
+                    color: "#c8d2ce",
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    gap: "10px",
+                    flexWrap: "wrap",
+                  }}
+                >
+                  <span>
+                    Offline OCR struggles on cursive math. Toggle Ink Boost or add a free Gemini Vision key for near-perfect LaTeX.
+                  </span>
+                  <button
+                    type="button"
+                    className="btn-ghost"
+                    style={{ minHeight: "30px", padding: "4px 10px" }}
+                    onClick={() => setShowKeyDrawer(true)}
+                  >
+                    <KeyRound size={13} />
+                    Enable AI Boost
+                  </button>
+                </div>
+              )}
 
             {result.qr_codes.length > 0 && (
               <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
@@ -754,9 +856,93 @@ export default function ScannerWorkspace() {
 
             <div className="output-body">
               {tab === "rendered" && (
-                <ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}>
-                  {result.markdown}
-                </ReactMarkdown>
+                <div className="rendered-stack">
+                  {!result.ai_enhanced && result.formulas.length > 0 && (
+                    <div className="rendered-card">
+                      <div className="rendered-card-head">
+                        <span>Detected Formulas (LaTeX)</span>
+                        <span>{result.formulas.length} expression{result.formulas.length === 1 ? "" : "s"}</span>
+                      </div>
+                      <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                        {result.formulas.map((f, idx) => (
+                          <div key={idx} className="formula-tile">
+                            <div style={{ overflowX: "auto" }}>
+                              <ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeKatex]}>
+                                {`$$\n${f}\n$$`}
+                              </ReactMarkdown>
+                            </div>
+                            <button
+                              type="button"
+                              className="btn-ghost"
+                              style={{ flexShrink: 0, minHeight: "30px", padding: "4px 10px" }}
+                              onClick={async () => {
+                                await navigator.clipboard.writeText(f);
+                                setCopiedFormulaIdx(idx);
+                                window.setTimeout(() => setCopiedFormulaIdx(null), 1500);
+                              }}
+                            >
+                              {copiedFormulaIdx === idx ? <Check size={13} /> : <Copy size={13} />}
+                              {copiedFormulaIdx === idx ? "Copied" : "LaTeX"}
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="rendered-card">
+                    <div className="rendered-card-head">
+                      <span>{result.ai_enhanced ? "AI-Enhanced Transcription" : "Structured Document"}</span>
+                      <span>{result.primary_class}</span>
+                    </div>
+                    <ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}>
+                      {result.markdown}
+                    </ReactMarkdown>
+                  </div>
+
+                  {result.ocr_lines && result.ocr_lines.length > 0 && (
+                    <div className="rendered-card">
+                      <button
+                        type="button"
+                        onClick={() => setShowConfidence((v) => !v)}
+                        style={{
+                          width: "100%",
+                          border: 0,
+                          background: "transparent",
+                          padding: 0,
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          cursor: "pointer",
+                          fontSize: "0.8125rem",
+                          color: "var(--muted)",
+                          fontWeight: 500,
+                        }}
+                      >
+                        <span>Line-by-Line OCR Confidence ({result.ocr_lines.length} rows)</span>
+                        {showConfidence ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+                      </button>
+                      {showConfidence && (
+                        <div style={{ marginTop: "10px" }}>
+                          {result.ocr_lines.map((line, i) => {
+                            const pct = Math.round(line.confidence * 100);
+                            return (
+                              <div key={i} className="conf-row">
+                                <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                                  {line.text}
+                                </span>
+                                <div className="conf-bar-track">
+                                  <div className="conf-bar-fill" style={{ width: `${pct}%` }} />
+                                </div>
+                                <span style={{ textAlign: "right", color: "var(--muted)" }}>{pct}%</span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
               )}
               {tab === "markdown" && <pre>{result.markdown}</pre>}
               {tab === "plain" && <pre>{result.plain_text || "No plain text extracted."}</pre>}

@@ -104,7 +104,36 @@ def detect_diagram_presence(img_bgr: np.ndarray) -> bool:
     return large_shapes >= 2
 
 
-def run_ocr(img_bgr: np.ndarray) -> list[dict[str, Any]]:
+def preprocess_for_ocr(img_bgr: np.ndarray, enhance_ink: bool = False) -> np.ndarray:
+    """Upscale low-res frames and normalize uneven lighting before OCR."""
+    h, w = img_bgr.shape[:2]
+    work = img_bgr
+    if max(h, w) < 1100:
+        scale = 1100.0 / max(h, w)
+        work = cv2.resize(work, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_CUBIC)
+    if enhance_ink:
+        work = enhance_scan_ink(work)
+    else:
+        # Gentle background illumination normalization to lift dim notebook shadows
+        gray = cv2.cvtColor(work, cv2.COLOR_BGR2GRAY)
+        bg = cv2.GaussianBlur(gray, (0, 0), 31)
+        norm = cv2.divide(gray, np.maximum(bg, 1), scale=245)
+        work = cv2.cvtColor(norm, cv2.COLOR_GRAY2BGR)
+    return work
+
+
+def clean_ocr_text(text: str) -> str:
+    """Strip stray CJK glyphs/full-width punctuation hallucinated on cursive English."""
+    # Replace common full-width punctuation with ASCII equivalents
+    trans = str.maketrans("（），。：；！？【】·、", "(),.:;!?[]. ")
+    s = text.translate(trans)
+    # Remove stray CJK unified ideographs
+    s = re.sub(r"[\u4e00-\u9fff\u3400-\u4dbf]+", "", s)
+    s = re.sub(r"\s{2,}", " ", s).strip()
+    return s
+
+
+def run_ocr(img_bgr: np.ndarray, min_conf: float = 0.45) -> list[dict[str, Any]]:
     ocr = get_ocr()
     res, _ = ocr(img_bgr)
     items = []
@@ -112,22 +141,26 @@ def run_ocr(img_bgr: np.ndarray) -> list[dict[str, Any]]:
         return items
     for entry in res:
         box, text, score = entry
+        conf = float(score)
+        cleaned = clean_ocr_text(text)
+        if not cleaned or conf < min_conf:
+            continue
         xs = [p[0] for p in box]
         ys = [p[1] for p in box]
         items.append({
-            "text": text.strip(),
-            "confidence": round(float(score), 3),
+            "text": cleaned,
+            "confidence": round(conf, 3),
             "x": float(min(xs)),
             "y": float(min(ys)),
             "x2": float(max(xs)),
             "y2": float(max(ys)),
             "yc": float((min(ys) + max(ys)) / 2.0),
         })
-    items.sort(key=lambda it: (round(it["yc"] / 18.0), it["x"]))
+    items.sort(key=lambda it: (round(it["yc"] / 24.0), it["x"]))
     return items
 
 
-def group_into_rows(ocr_items: list[dict[str, Any]], y_tol: float = 18.0) -> list[list[dict[str, Any]]]:
+def group_into_rows(ocr_items: list[dict[str, Any]], y_tol: float = 24.0) -> list[list[dict[str, Any]]]:
     if not ocr_items:
         return []
     rows: list[list[dict[str, Any]]] = []
@@ -148,23 +181,37 @@ def group_into_rows(ocr_items: list[dict[str, Any]], y_tol: float = 18.0) -> lis
 
 def extract_formulas(lines: list[str]) -> list[str]:
     formulas = []
-    math_re = re.compile(r"(=|->|sqrt|\^|/|\\frac|sin|cos|log|lim|sum|int|\+/-|\*)")
+    math_re = re.compile(r"(=|->|sqrt|\^|\\frac|\b(?:sin|cos|tan|log|lim|sum|int)\b|\+/-)")
     for line in lines:
-        if len(line) >= 3 and math_re.search(line) and any(ch.isalpha() for ch in line):
-            # Convert common shorthand into clean LaTeX
-            tex = line.replace("->", r"\rightarrow ").replace("+/-", r"\pm ").replace("*", r"\cdot ")
-            tex = re.sub(r"sqrt\(([^)]+)\)", r"\\sqrt{\1}", tex)
+        if len(line) < 4 or not math_re.search(line):
+            continue
+        # Reject lines that are mostly punctuation/noise
+        alnum = sum(ch.isalnum() for ch in line)
+        if alnum / max(1, len(line)) < 0.45:
+            continue
+        tex = (
+            line.replace("->", r"\rightarrow ")
+            .replace("+/-", r"\pm ")
+            .replace("*", r"\cdot ")
+        )
+        tex = re.sub(r"sqrt\(([^)]+)\)", r"\\sqrt{\1}", tex)
+        tex = re.sub(r"\b(sin|cos|tan|log)\b", r"\\\1", tex)
+        if tex not in formulas:
             formulas.append(tex)
     return formulas
 
 
-def build_markdown_table(rows: list[list[dict[str, Any]]]) -> str | None:
-    multi_col = [r for r in rows if len(r) >= 2]
-    if len(multi_col) < 2:
+def build_markdown_table(rows: list[list[dict[str, Any]]], img_width: int) -> str | None:
+    """Only emit a Markdown table when >= 3 multi-column rows share vertically aligned columns."""
+    multi_col = [r for r in rows if 2 <= len(r) <= 6]
+    if len(multi_col) < 3:
+        return None
+    # Check that second-column x-positions align within 9% of image width
+    col2_xs = [r[1]["x"] for r in multi_col]
+    spread = (max(col2_xs) - min(col2_xs)) / max(1, img_width)
+    if spread > 0.09:
         return None
     col_count = max(len(r) for r in multi_col)
-    if col_count > 6:
-        return None
     md_lines = []
     header = [c["text"] for c in multi_col[0]] + [""] * (col_count - len(multi_col[0]))
     md_lines.append("| " + " | ".join(header) + " |")
@@ -213,19 +260,20 @@ def optional_gemini_refine(img_bgr: np.ndarray, primary_class: str, api_key: str
             "and a brief Mermaid diagram block or structured bullet outline if a diagram is visible. "
             "Return only the formatted Markdown."
         )
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={key}"
-        payload = {
-            "contents": [{
-                "parts": [
-                    {"text": prompt},
-                    {"inline_data": {"mime_type": "image/jpeg", "data": b64}},
-                ]
-            }]
-        }
-        r = requests.post(url, json=payload, timeout=18)
-        if r.status_code == 200:
-            data = r.json()
-            return data["candidates"][0]["content"]["parts"][0]["text"]
+        for model_name in ("gemini-2.5-flash", "gemini-2.0-flash"):
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={key}"
+            payload = {
+                "contents": [{
+                    "parts": [
+                        {"text": prompt},
+                        {"inline_data": {"mime_type": "image/jpeg", "data": b64}},
+                    ]
+                }]
+            }
+            r = requests.post(url, json=payload, timeout=22)
+            if r.status_code == 200:
+                data = r.json()
+                return data["candidates"][0]["content"]["parts"][0]["text"]
     except Exception:
         return None
     return None
@@ -310,16 +358,26 @@ def analyze_image(
             crop = img_bgr[py1:py2, px1:px2]
             cropped = True
 
-    ocr_input = enhance_scan_ink(crop) if enhance_ink else crop
+    ocr_input = preprocess_for_ocr(crop, enhance_ink=enhance_ink)
     cropped_preview = encode_preview_data_url(ocr_input) if (cropped or enhance_ink) else None
 
     ocr_items = run_ocr(ocr_input)
     rows = group_into_rows(ocr_items)
     lines = [" ".join(c["text"] for c in r) for r in rows]
+    ocr_lines = [
+        {
+            "text": " ".join(c["text"] for c in r),
+            "confidence": round(sum(c["confidence"] for c in r) / max(1, len(r)), 3),
+        }
+        for r in rows
+    ]
+    avg_ocr_conf = round(
+        sum(l["confidence"] for l in ocr_lines) / max(1, len(ocr_lines)), 3
+    ) if ocr_lines else 0.0
     plain_text = "\n".join(lines)
 
     formulas = extract_formulas(lines)
-    md_table = build_markdown_table(rows)
+    md_table = build_markdown_table(rows, ocr_input.shape[1])
     receipt_data = parse_receipt_items(lines) if primary_class == "receipt" else None
     has_diagram = detect_diagram_presence(crop)
 
@@ -358,6 +416,8 @@ def analyze_image(
         "plain_text": plain_text,
         "markdown": markdown_output,
         "formulas": formulas,
+        "ocr_lines": ocr_lines,
+        "avg_ocr_confidence": avg_ocr_conf,
         "has_table": bool(md_table),
         "has_diagram": has_diagram,
         "receipt": receipt_data,
