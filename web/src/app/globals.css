@@ -1,19 +1,19 @@
-/* RecoChar1 Design System — Direction: "The product performs" · Palette: "Lunar and bronze" */
+/* RecoChar Design System — Direction: "The product performs" · Palette: "Lunar Chalkboard" */
 :root {
   color-scheme: dark;
 
-  /* Colour roles (Lunar and bronze) */
-  --bg: #111111;
-  --surface: #1c1c1c;
-  --surface-2: #242424;
-  --surface-3: #2c2c2c;
-  --ink: #f2f2f2;
-  --muted: #9a9a9a;
-  --accent: #a08672;
-  --accent-hover: #b29883;
-  --accent-ink: #111111;
-  --success: #7fa889;
-  --danger: #c4746e;
+  /* Colour roles (Lunar slate-emerald blackboard + warm chalk) */
+  --bg: #121918;
+  --surface: #1a2422;
+  --surface-2: #222e2c;
+  --surface-3: #2b3936;
+  --ink: #eef0ec;
+  --muted: #99a8a4;
+  --accent: #d8dec9;
+  --accent-hover: #e7ecdb;
+  --accent-ink: #121918;
+  --success: #8ab89c;
+  --danger: #d4827c;
 
   /* Type scale (5 steps ceiling, high contrast) */
   --step-small: clamp(0.8125rem, 0.79rem + 0.1vw, 0.875rem);
@@ -188,15 +188,15 @@ pre {
 .hero-sub {
   font-size: var(--step-lead);
   line-height: 1.38;
-  color: #dcdcdc;
+  color: #dce2de;
   max-width: 44ch;
   margin: 0;
 }
 
 .hero-formula-art {
-  width: 280px;
-  height: 120px;
-  opacity: 0.85;
+  width: 340px;
+  height: 150px;
+  opacity: 0.92;
   flex-shrink: 0;
 }
 
@@ -320,7 +320,7 @@ pre {
   position: relative;
   width: 100%;
   aspect-ratio: 4 / 3;
-  background: #0c0c0c;
+  background: #0d1312;
   border-radius: var(--r-sm);
   overflow: hidden;
   display: flex;
@@ -408,8 +408,8 @@ pre {
   text-align: center;
   gap: var(--s-3);
   padding: var(--s-8);
-  background: #0c0c0c;
-  color: #c6c6c6;
+  background: #0d1312;
+  color: #c8d2ce;
   cursor: pointer;
   width: 100%;
   height: 100%;
@@ -419,7 +419,7 @@ pre {
 }
 
 .dropzone-empty:hover {
-  background: #141414;
+  background: #141d1b;
 }
 
 .sample-strip {
@@ -623,7 +623,7 @@ pre {
 }
 
 .live-sheet {
-  background: #141414;
+  background: #131b1a;
   color: var(--ink);
   padding: var(--s-8);
   border-radius: var(--r-sm) var(--r-sm) 0 0;
@@ -653,10 +653,10 @@ pre {
   position: relative;
 }
 
-.field-col:nth-child(1) { background: #141414; }
-.field-col:nth-child(2) { background: #1b1b1b; }
-.field-col:nth-child(3) { background: #222222; }
-.field-col:nth-child(4) { background: #171717; }
+.field-col:nth-child(1) { background: #141c1b; }
+.field-col:nth-child(2) { background: #1a2422; }
+.field-col:nth-child(3) { background: #202c2a; }
+.field-col:nth-child(4) { background: #161f1e; }
 
 .field-heading {
   font-size: clamp(1.375rem, 1.8vw, 1.875rem);
@@ -667,7 +667,7 @@ pre {
 }
 
 .field-card {
-  background: #111111;
+  background: #111817;
   padding: var(--s-6);
   border-radius: var(--r-sm);
   width: 100%;
@@ -691,7 +691,7 @@ pre {
 
 /* Section 3: Bars standing on the edge (Model Metrics) */
 .metrics-section {
-  background: #161616;
+  background: #161f1e;
   min-height: 82svh;
   padding-top: var(--s-16);
   display: flex;
@@ -759,7 +759,7 @@ pre {
 
 .bar-fill {
   width: 100%;
-  background: #272727;
+  background: #253330;
   transition: background-color 160ms var(--ease-std), transform 220ms var(--ease-out);
   transform-origin: bottom;
 }
@@ -769,7 +769,7 @@ pre {
 }
 
 .bar-col:hover .bar-fill:not([data-accent="true"]) {
-  background: #363636;
+  background: #31433f;
 }
 
 /* Section 4: Unique Footer of Tiles */

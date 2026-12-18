@@ -534,7 +534,7 @@ export default function ScannerWorkspace() {
                           top: `${y1 * 100}%`,
                           width: `${(x2 - x1) * 100}%`,
                           height: `${(y2 - y1) * 100}%`,
-                          border: `2px solid ${isPrimary ? "#a08672" : "#f2f2f2"}`,
+                          border: `2px solid ${isPrimary ? "#d8dec9" : "#eef0ec"}`,
                           borderRadius: "2px",
                         }}
                       >
@@ -543,8 +543,8 @@ export default function ScannerWorkspace() {
                             position: "absolute",
                             top: "-22px",
                             left: "-2px",
-                            background: isPrimary ? "#a08672" : "#111111",
-                            color: isPrimary ? "#111111" : "#f2f2f2",
+                            background: isPrimary ? "#d8dec9" : "#121918",
+                            color: isPrimary ? "#121918" : "#eef0ec",
                             fontSize: "12px",
                             fontWeight: 500,
                             padding: "2px 6px",

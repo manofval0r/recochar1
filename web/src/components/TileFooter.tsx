@@ -39,10 +39,10 @@ export default function TileFooter() {
             aria-hidden="true"
             style={{ opacity: 0.55 }}
           >
-            <path d="M2 34 H238" stroke="#8f8f8f" strokeWidth="1" />
-            <path d="M18 34 C44 6, 78 6, 104 34 S164 62, 198 14" stroke="#a08672" strokeWidth="1.5" />
-            <circle cx="104" cy="34" r="3" fill="#f2f2f2" />
-            <circle cx="198" cy="14" r="3" fill="#a08672" />
+            <path d="M2 34 H238" stroke="#99a8a4" strokeWidth="1" />
+            <path d="M18 34 C44 6, 78 6, 104 34 S164 62, 198 14" stroke="#d8dec9" strokeWidth="1.5" />
+            <circle cx="104" cy="34" r="3" fill="#eef0ec" />
+            <circle cx="198" cy="14" r="3" fill="#d8dec9" />
           </svg>
         </div>
 
@@ -100,8 +100,8 @@ export default function TileFooter() {
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end" }}>
             <span style={{ fontSize: "0.875rem", fontWeight: 500 }}>GitHub · recochar1</span>
             <svg viewBox="0 0 36 36" width="36" height="36" fill="none" aria-hidden="true">
-              <path d="M8 28 L28 8" stroke="#111111" strokeWidth="3.5" strokeLinecap="square" />
-              <path d="M12 8 H28 V24" stroke="#111111" strokeWidth="3.5" strokeLinecap="square" />
+              <path d="M8 28 L28 8" stroke="#121918" strokeWidth="3.5" strokeLinecap="square" />
+              <path d="M12 8 H28 V24" stroke="#121918" strokeWidth="3.5" strokeLinecap="square" />
             </svg>
           </div>
         </a>

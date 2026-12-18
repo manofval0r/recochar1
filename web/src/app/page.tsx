@@ -18,11 +18,11 @@ export default function HomePage() {
             fill="none"
             aria-hidden="true"
           >
-            <path d="M2 7V2H7" stroke="#f2f2f2" strokeWidth="2" />
-            <path d="M13 2H18V7" stroke="#f2f2f2" strokeWidth="2" />
-            <path d="M18 13V18H13" stroke="#a08672" strokeWidth="2" />
-            <path d="M7 18H2V13" stroke="#f2f2f2" strokeWidth="2" />
-            <rect x="7" y="7" width="6" height="6" fill="#a08672" />
+            <path d="M2 7V2H7" stroke="#eef0ec" strokeWidth="2" />
+            <path d="M13 2H18V7" stroke="#eef0ec" strokeWidth="2" />
+            <path d="M18 13V18H13" stroke="#d8dec9" strokeWidth="2" />
+            <path d="M7 18H2V13" stroke="#eef0ec" strokeWidth="2" />
+            <rect x="7" y="7" width="6" height="6" fill="#d8dec9" />
           </svg>
           RecoChar
         </a>
@@ -54,29 +54,41 @@ export default function HomePage() {
               </p>
             </div>
 
-            {/* Minimal 2D mathematical & optical geometry schematic */}
+            {/* 2D Chalkboard Math & Optical Geometry Schematic */}
             <svg
               className="hero-formula-art"
               data-animate=""
               data-delay="2"
-              viewBox="0 0 280 120"
+              viewBox="0 0 340 150"
               fill="none"
               aria-hidden="true"
             >
-              <rect x="8" y="14" width="108" height="86" stroke="#363636" strokeWidth="1" />
-              <path d="M8 30V14H24" stroke="#a08672" strokeWidth="2" />
-              <path d="M116 84V100H100" stroke="#a08672" strokeWidth="2" />
-              <path d="M24 58 C42 26, 74 88, 98 40" stroke="#f2f2f2" strokeWidth="1.5" />
-              <path d="M126 57 H162" stroke="#8f8f8f" strokeWidth="1" strokeDasharray="3 3" />
-              <polygon points="162,53 170,57 162,61" fill="#a08672" />
-              <text x="180" y="48" fill="#f2f2f2" fontSize="15">
+              {/* Coordinate axes & cubic curve */}
+              <path d="M20 124 H136" stroke="#99a8a4" strokeWidth="1" />
+              <path d="M32 22 V132" stroke="#99a8a4" strokeWidth="1" />
+              <path d="M32 106 C52 34, 86 34, 102 82 S124 114, 134 46" stroke="#eef0ec" strokeWidth="1.6" />
+              <circle cx="72" cy="54" r="3" fill="#d8dec9" />
+              <path d="M72 54 V124" stroke="#99a8a4" strokeWidth="1" strokeDasharray="3 3" />
+
+              {/* Geometric cone & triangle sketch */}
+              <polygon points="178,34 156,82 200,82" stroke="#eef0ec" strokeWidth="1.2" opacity="0.72" />
+              <ellipse cx="178" cy="82" rx="22" ry="6" stroke="#d8dec9" strokeWidth="1.2" opacity="0.85" />
+              <path d="M178 34 V82" stroke="#99a8a4" strokeWidth="1" strokeDasharray="2 3" />
+
+              {/* Chalkboard formulas */}
+              <text x="220" y="42" fill="#eef0ec" fontSize="15">
                 F = G Mm / r²
               </text>
-              <text x="180" y="72" fill="#8f8f8f" fontSize="12">
-                IoU · mAP@50
+              <text x="220" y="70" fill="#d8dec9" fontSize="14">
+                E = mc² · ∑ xᵢ
               </text>
-              <rect x="180" y="84" width="76" height="10" fill="#1c1c1c" />
-              <rect x="180" y="84" width="58" height="10" fill="#a08672" />
+              <text x="220" y="96" fill="#99a8a4" fontSize="13">
+                R = c / 2 · H₂O
+              </text>
+
+              {/* Reticle bracket framing */}
+              <path d="M12 24V12H24" stroke="#d8dec9" strokeWidth="1.8" />
+              <path d="M328 126V138H316" stroke="#d8dec9" strokeWidth="1.8" />
             </svg>
           </div>
 
