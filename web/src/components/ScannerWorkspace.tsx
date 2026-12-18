@@ -23,7 +23,9 @@ import {
   KeyRound,
   ChevronDown,
   ChevronUp,
+  LineChart,
 } from "lucide-react";
+import FormulaGraphCard, { matchGraphableFormula } from "@/components/FormulaGraphCard";
 
 interface Detection {
   class_id: number;
@@ -91,6 +93,7 @@ export default function ScannerWorkspace() {
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const [copied, setCopied] = useState<boolean>(false);
   const [copiedFormulaIdx, setCopiedFormulaIdx] = useState<number | null>(null);
+  const [openGraphIdx, setOpenGraphIdx] = useState<number | null>(null);
   const [showConfidence, setShowConfidence] = useState<boolean>(true);
   const [showKeyDrawer, setShowKeyDrawer] = useState<boolean>(false);
   const [showOcrBoxes, setShowOcrBoxes] = useState<boolean>(true);
@@ -968,28 +971,49 @@ export default function ScannerWorkspace() {
                         <span>{result.formulas.length} expression{result.formulas.length === 1 ? "" : "s"}</span>
                       </div>
                       <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-                        {result.formulas.map((f, idx) => (
-                          <div key={idx} className="formula-tile">
-                            <div style={{ overflowX: "auto" }}>
-                              <ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeKatex]}>
-                                {`$$\n${f}\n$$`}
-                              </ReactMarkdown>
+                        {result.formulas.map((f, idx) => {
+                          const graphSpec = matchGraphableFormula(f);
+                          const isGraphOpen = openGraphIdx === idx;
+                          return (
+                            <div key={idx} style={{ background: "var(--bg)", borderRadius: "var(--r-sm)", padding: "12px 14px" }}>
+                              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "10px" }}>
+                                <div style={{ overflowX: "auto" }}>
+                                  <ReactMarkdown remarkPlugins={[remarkMath]} rehypePlugins={[rehypeKatex]}>
+                                    {`$$\n${f}\n$$`}
+                                  </ReactMarkdown>
+                                </div>
+                                <div style={{ display: "flex", gap: "6px", flexShrink: 0 }}>
+                                  {graphSpec && (
+                                    <button
+                                      type="button"
+                                      className="btn-ghost"
+                                      data-active={isGraphOpen}
+                                      style={{ minHeight: "30px", padding: "4px 10px" }}
+                                      onClick={() => setOpenGraphIdx(isGraphOpen ? null : idx)}
+                                    >
+                                      <LineChart size={13} />
+                                      {isGraphOpen ? "Hide Graph" : "Graph"}
+                                    </button>
+                                  )}
+                                  <button
+                                    type="button"
+                                    className="btn-ghost"
+                                    style={{ minHeight: "30px", padding: "4px 10px" }}
+                                    onClick={async () => {
+                                      await navigator.clipboard.writeText(f);
+                                      setCopiedFormulaIdx(idx);
+                                      window.setTimeout(() => setCopiedFormulaIdx(null), 1500);
+                                    }}
+                                  >
+                                    {copiedFormulaIdx === idx ? <Check size={13} /> : <Copy size={13} />}
+                                    {copiedFormulaIdx === idx ? "Copied" : "LaTeX"}
+                                  </button>
+                                </div>
+                              </div>
+                              {graphSpec && isGraphOpen && <FormulaGraphCard spec={graphSpec} />}
                             </div>
-                            <button
-                              type="button"
-                              className="btn-ghost"
-                              style={{ flexShrink: 0, minHeight: "30px", padding: "4px 10px" }}
-                              onClick={async () => {
-                                await navigator.clipboard.writeText(f);
-                                setCopiedFormulaIdx(idx);
-                                window.setTimeout(() => setCopiedFormulaIdx(null), 1500);
-                              }}
-                            >
-                              {copiedFormulaIdx === idx ? <Check size={13} /> : <Copy size={13} />}
-                              {copiedFormulaIdx === idx ? "Copied" : "LaTeX"}
-                            </button>
-                          </div>
-                        ))}
+                          );
+                        })}
                       </div>
                     </div>
                   )}

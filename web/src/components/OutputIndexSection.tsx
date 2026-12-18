@@ -5,6 +5,7 @@ import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
+import FormulaGraphCard, { matchGraphableFormula } from "@/components/FormulaGraphCard";
 
 interface SheetSpec {
   id: string;
@@ -93,6 +94,7 @@ Date: 2026-12-17 · Ref #1042
 export default function OutputIndexSection() {
   const [activeId, setActiveId] = useState<string>(SHEETS[0].id);
   const current = SHEETS.find((s) => s.id === activeId) || SHEETS[0];
+  const sampleGraph = current.id === "formula" ? matchGraphableFormula("F = G Mm / r^2") : null;
 
   return (
     <section id="outputs" className="index-section wrap" aria-label="Structured output formats">
@@ -129,6 +131,7 @@ export default function OutputIndexSection() {
               <ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}>
                 {current.markdown}
               </ReactMarkdown>
+              {sampleGraph && <FormulaGraphCard spec={sampleGraph} />}
             </div>
           </div>
         </div>
