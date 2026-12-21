@@ -59,8 +59,8 @@ const SLIDES: SlideItem[] = [
   },
   {
     id: "dataset",
-    title: "464 scene-separated images.",
-    subtitle: "Recorded from 3 real notebooks under distinct lighting, paired with local CSC309 PDFs, thermal receipts, and math formula strips.",
+    title: "626 domain-hardened images.",
+    subtitle: "Both full-frame and desk-composited views with realistic camera shadows and blur, strictly separated by notebook and source.",
     body: (
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1.1fr) minmax(0, 0.9fr)", gap: "20px", marginTop: "24px", alignItems: "start" }}>
         <div style={{ background: "var(--surface)", padding: "20px", borderRadius: "var(--r-sm)" }}>
@@ -75,9 +75,9 @@ const SLIDES: SlideItem[] = [
             </thead>
             <tbody>
               <tr><td style={{ padding: "10px 6px" }}>handwritten_note</td><td>151</td><td>57</td><td style={{ color: "var(--muted)" }}>3 recorded videos</td></tr>
-              <tr><td style={{ padding: "10px 6px" }}>printed_page</td><td>100</td><td>26</td><td style={{ color: "var(--muted)" }}>CSC309 course PDFs</td></tr>
-              <tr><td style={{ padding: "10px 6px" }}>receipt</td><td>48</td><td>12</td><td style={{ color: "var(--muted)" }}>POS thermal strips</td></tr>
-              <tr><td style={{ padding: "10px 6px" }}>formula</td><td>56</td><td>14</td><td style={{ color: "var(--muted)" }}>Physics &amp; math sets</td></tr>
+              <tr><td style={{ padding: "10px 6px" }}>printed_page</td><td>102</td><td>26</td><td style={{ color: "var(--muted)" }}>CSC309 course PDFs</td></tr>
+              <tr><td style={{ padding: "10px 6px" }}>receipt</td><td>120</td><td>30</td><td style={{ color: "var(--muted)" }}>Full + desk POS strips</td></tr>
+              <tr><td style={{ padding: "10px 6px" }}>formula</td><td>112</td><td>28</td><td style={{ color: "var(--muted)" }}>Math &amp; physics sets</td></tr>
             </tbody>
           </table>
         </div>
@@ -91,8 +91,8 @@ const SLIDES: SlideItem[] = [
   },
   {
     id: "metrics",
-    title: "93.9% precision, 84% mAP50-95.",
-    subtitle: "Evaluated on 109 unseen validation frames kept strictly separate by notebook and lighting.",
+    title: "96.8% precision, 91.4% mAP50-95.",
+    subtitle: "93.9% accuracy on hard out-of-distribution borderless test photos (+27.2% over v1 baseline), 40ms CPU inference.",
     body: (
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: "16px", marginTop: "20px" }}>
         <figure style={{ margin: 0, background: "var(--surface)", padding: "14px", borderRadius: "var(--r-sm)" }}>

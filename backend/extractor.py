@@ -105,21 +105,18 @@ def detect_diagram_presence(img_bgr: np.ndarray) -> bool:
 
 
 def preprocess_for_ocr(img_bgr: np.ndarray, enhance_ink: bool = False) -> np.ndarray:
-    """Upscale low-res frames and normalize uneven lighting before OCR."""
+    """Keep natural RGB by default (highest empirical RapidOCR score); apply gentle lighting norm only on Ink Boost."""
+    if not enhance_ink:
+        return img_bgr
     h, w = img_bgr.shape[:2]
     work = img_bgr
-    if max(h, w) < 1100:
-        scale = 1100.0 / max(h, w)
+    if max(h, w) < 1000:
+        scale = 1000.0 / max(h, w)
         work = cv2.resize(work, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_CUBIC)
-    if enhance_ink:
-        work = enhance_scan_ink(work)
-    else:
-        # Gentle background illumination normalization to lift dim notebook shadows
-        gray = cv2.cvtColor(work, cv2.COLOR_BGR2GRAY)
-        bg = cv2.GaussianBlur(gray, (0, 0), 31)
-        norm = cv2.divide(gray, np.maximum(bg, 1), scale=245)
-        work = cv2.cvtColor(norm, cv2.COLOR_GRAY2BGR)
-    return work
+    gray = cv2.cvtColor(work, cv2.COLOR_BGR2GRAY)
+    bg = cv2.GaussianBlur(gray, (0, 0), 31)
+    norm = cv2.divide(gray, np.maximum(bg, 1), scale=245)
+    return cv2.cvtColor(norm, cv2.COLOR_GRAY2BGR)
 
 
 def clean_ocr_text(text: str) -> str:

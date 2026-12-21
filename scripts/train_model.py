@@ -1,4 +1,4 @@
-"""Train YOLO11n on DocLens 4-class dataset and export weights, ONNX, and metrics."""
+"""Train YOLO11n v2 on domain-hardened DocLens dataset and export weights, ONNX, and metrics."""
 import csv
 import json
 import os
@@ -15,53 +15,52 @@ os.makedirs(MODELS_DIR, exist_ok=True)
 os.makedirs(WEB_METRICS_DIR, exist_ok=True)
 
 device = 0 if torch.cuda.is_available() else "cpu"
-print(f"Training device: {device} (CUDA available: {torch.cuda.is_available()})")
+epochs = 25 if device != "cpu" else 15
+imgsz = 416
+print(f"Training v2 on device={device}, epochs={epochs}, imgsz={imgsz}, freeze=10")
 
 model = YOLO("yolo11n.pt")
-epochs = 25 if device != "cpu" else 12
-batch = 8 if device != "cpu" else 8
-
-results = model.train(
+model.train(
     data=DATA_YAML,
     epochs=epochs,
-    imgsz=416,
-    batch=batch,
+    imgsz=imgsz,
+    batch=8,
     device=device,
     pretrained=True,
+    freeze=10,
+    cos_lr=True,
     mosaic=0.8,
     close_mosaic=4,
-    degrees=10.0,
+    degrees=12.0,
+    perspective=0.0004,
+    erasing=0.15,
     hsv_s=0.5,
-    hsv_v=0.35,
-    patience=10,
+    hsv_v=0.45,
+    patience=8,
     workers=0,
     project=os.path.join(BASE, "runs"),
-    name="doclens_v1",
+    name="doclens_v2",
     exist_ok=True,
 )
 
-run_dir = os.path.join(BASE, "runs", "doclens_v1")
+run_dir = os.path.join(BASE, "runs", "doclens_v2")
 best_pt = os.path.join(run_dir, "weights", "best.pt")
 dst_pt = os.path.join(MODELS_DIR, "best.pt")
 shutil.copy2(best_pt, dst_pt)
 
-# Validate best weights to extract clean per-class AP and overall metrics
 best_model = YOLO(dst_pt)
-val_res = best_model.val(data=DATA_YAML, imgsz=416, device=device, workers=0)
+val_res = best_model.val(data=DATA_YAML, imgsz=imgsz, device=device, workers=0)
 
-# Export ONNX for portable inference
-onnx_path = best_model.export(format="onnx", imgsz=416, dynamic=False)
+onnx_path = best_model.export(format="onnx", imgsz=imgsz, dynamic=False)
 dst_onnx = os.path.join(MODELS_DIR, "best.onnx")
 if onnx_path and os.path.isfile(str(onnx_path)) and os.path.abspath(str(onnx_path)) != os.path.abspath(dst_onnx):
     shutil.copy2(str(onnx_path), dst_onnx)
 
-# Copy evaluation plots for frontend & lecturer report
-for plot_name in ("results.png", "confusion_matrix_normalized.png", "confusion_matrix.png", "PR_curve.png"):
+for plot_name in ("results.svg", "confusion_matrix_normalized.svg", "BoxPR_curve.svg", "results.png", "confusion_matrix_normalized.png"):
     src = os.path.join(run_dir, plot_name)
     if os.path.isfile(src):
         shutil.copy2(src, os.path.join(WEB_METRICS_DIR, plot_name))
 
-# Parse per-epoch history from results.csv
 epoch_history = []
 csv_path = os.path.join(run_dir, "results.csv")
 if os.path.isfile(csv_path):
@@ -84,10 +83,10 @@ for idx, cls_name in names.items():
     per_class.append({"id": int(idx), "name": cls_name, "mAP50": round(ap50, 4)})
 
 metrics_payload = {
-    "model": "YOLO11n (custom fine-tuned)",
+    "model": "YOLO11n v2 (domain-hardened)",
     "device": str(device),
     "epochs": epochs,
-    "imgsz": 416,
+    "imgsz": imgsz,
     "overall": {
         "mAP50": round(float(val_res.box.map50), 4),
         "mAP50_95": round(float(val_res.box.map), 4),
@@ -101,4 +100,4 @@ metrics_payload = {
 with open(os.path.join(MODELS_DIR, "metrics.json"), "w", encoding="utf-8") as f:
     json.dump(metrics_payload, f, indent=2)
 
-print("Saved metrics:", json.dumps(metrics_payload["overall"], indent=2))
+print("v2 Metrics saved:", json.dumps(metrics_payload["overall"], indent=2))
